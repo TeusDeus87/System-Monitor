@@ -1,0 +1,28 @@
+# Defines the API version for the ServiceMonitor resource.
+    apiVersion: monitoring.coreos.com/v1
+    # Specifies the kind of Kubernetes object: ServiceMonitor.
+    kind: ServiceMonitor
+    # Metadata for the ServiceMonitor.
+    metadata:
+      name: system-monitor-sm
+      # This label is critical. The Prometheus deployed via Helm is configured
+      # to select (watch) ServiceMonitors that have a specific label (e.g., release: prometheus).
+      # This connects this monitor definition to the running Prometheus instance.
+      labels:
+        release: prometheus # Change 'prometheus' to your Helm release name if different.
+    # Specification for the ServiceMonitor.
+    spec:
+      # Selector to find the Service(s) to monitor.
+      # It looks for services with the label 'app: system-monitor' (matching your system-monitor-service).
+      selector:
+        matchLabels:
+          app: system-monitor
+      # Endpoints to scrape from the selected Service(s).
+      endpoints:
+      - port: metrics-port # This must match a named port in your 'service.yaml' (We need to update service.yaml to name the port).
+        path: /metrics     # The metrics path (where your Python app exposes data).
+        interval: 15s      # How often Prometheus should scrape the metrics (e.g., every 15 seconds).
+      # Namespace selector limits which namespaces to look for services in.
+      namespaceSelector:
+        matchNames:
+          - default # Assuming your application is deployed in the 'default' namespace.

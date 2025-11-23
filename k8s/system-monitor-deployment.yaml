@@ -1,0 +1,40 @@
+    # Defines the Kubernetes API version being used for this object.
+    apiVersion: apps/v1
+    # Specifies the kind of Kubernetes object to create; in this case, a Deployment.
+    kind: Deployment
+    # Metadata about the Deployment, such as its name.
+    metadata:
+      # The name of your Deployment. This should be unique within the namespace.
+      name: system-monitor-deployment
+      # Labels are key-value pairs that are used to organize and select Kubernetes objects.
+      labels:
+        app: system-monitor
+    # Defines the desired state for the Deployment.
+    spec:
+      # Number of identical Pod replicas to run.
+      replicas: 1 # Start with 1 replica for simplicity. You can scale this up later.
+      # Selector to find the Pods managed by this Deployment.
+      # It matches labels defined in the Pod template.
+      selector:
+        matchLabels:
+          app: system-monitor
+      # Defines the Pod template that the Deployment will use to create new Pods.
+      template:
+        # Metadata for the Pods created by this Deployment.
+        metadata:
+          labels:
+            app: system-monitor # These labels must match the selector above.
+        # Specification for the Pods.
+        spec:
+          # Define the containers that will run inside this Pod.
+          containers:
+          - name: system-monitor-container # Name of the container running your application.
+            image: system-monitor-app:v1.0 # The Docker image to use. This must match the tag you used during `docker build`.
+            imagePullPolicy: Never # Crucial for MiniKube local images. Tells K8s *not* to try pulling from a remote registry.
+            # Define the ports that the container exposes.
+            ports:
+            - containerPort: 5000 # The port your Flask application listens on (as defined in your Python code and Dockerfile).
+            # Environment variables for the container.
+            env:
+            - name: PORT # Name of the environment variable.
+              value: "5000" # Value for the environment variable, matching the containerPort.

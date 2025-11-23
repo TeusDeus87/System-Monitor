@@ -1,0 +1,55 @@
+# Defines the Kubernetes API version for the PrometheusRule custom resource.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: system-monitor-health-alerts
+  namespace: monitoring # CRITICAL: This must go in the monitoring namespace
+  labels:
+    # This links the rule to the Prometheus instance installed by Helm.
+    release: prometheus
+spec:
+  groups:
+  - name: system.health.checks
+    rules:
+      # --- 1. SYSTEM HEALTH OVERVIEW CHECK ---
+    - alert: SystemHealthOverviewUp
+      # Expression: Fires if the count of both CPU and Memory metrics is greater than 0.
+      expr: |
+        count(system_cpu_total_percent) > 0 and 
+        count(system_memory_percent) > 0
+      for: 1m # ALERTING CHANGE: Wait 1 minute before firing
+      labels:
+        severity: info
+        monitor_group: health_overview
+      annotations:
+        summary: "System Health Overview - UP"
+        description: "system_cpu_total_percent and system_memory_percent metrics received."
+
+      # --- 2. RESOURCE DEEP DIVE CHECK ---
+    - alert: ResourceDeepDiveUp
+      # Expression: Fires if the count of the system_memory_used_gb metric is greater than 0.
+      expr: count(system_memory_used_gb) > 0
+      for: 1m # ALERTING CHANGE: Wait 1 minute before firing
+      labels:
+        severity: info
+        monitor_group: resource_dive
+      annotations:
+        summary: "Resource Deep Dive - UP"
+        description: "system_memory_used_gb metric received."
+
+      # --- 3. I/O AND NETWORK CHECK ---
+    - alert: IoAndNetworkUp
+      # Expression: Fires if the count of all four network metrics is greater than 0.
+      expr: |
+        count(system_network_bytes_recv_mb) > 0 and 
+        count(system_network_bytes_sent_mb) > 0 and 
+        count(system_network_packets_recv) > 0 and 
+        count(system_network_packets_sent) > 0
+      for: 1m # ALERTING CHANGE: Wait 1 minute before firing
+      labels:
+        severity: info
+        monitor_group: network_io
+      annotations:
+        summary: "I/O and Network - UP"
+        # DESCRIPTION CHANGE: Updated to list all four metrics as requested
+        description: "system_network_bytes_recv_mb, system_network_bytes_sent_mb, system_network_packets_recv, and system_network_packets_sent metrics received."

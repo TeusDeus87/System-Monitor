@@ -1,0 +1,92 @@
+# This file contains all configuration overrides for the kube-prometheus-stack Helm chart.
+
+# --- 1. OPTIMIZATION AND RESOURCE ALLOCATION ---
+
+# Turns off low-level Kubernetes operational metrics, saving resources.
+kubeStateMetrics:
+  enabled: false
+
+nodeExporter:
+  enabled: false
+
+# --- 2. PROMETHEUS CONFIGURATION ---
+prometheus:
+  
+  prometheusSpec:
+    # Essential for stable scraping setup
+    scrapeInterval: "15s"
+    evaluationInterval: "15s"
+    podMonitorSelectorNilUsesHelmValues: false
+    
+    # CRITICAL: Alerting routing to Alertmanager
+    alerting:
+      alertmanagers:
+      - namespace: monitoring
+        name: prometheus-kube-prometheus-alertmanager # The service name for Alertmanager
+        port: web # The default web port (9093)
+    
+# Removes PROMETHEUS default rules
+defaultRules:
+  create: false
+
+# --- 3. GRAFANA CONFIGURATION ---
+grafana:
+  service:
+    type: NodePort
+  
+  # Dashboard provisioning settings
+  dashboards: {}
+
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+
+# --- 4. ALERTMANAGER CONFIGURATION ---
+alertmanager:
+
+  enabled: true
+
+  service:
+    type: NodePort
+
+  config:
+    global:
+      resolve_timeout: 5m
+
+    route:
+      # main / default route
+      group_by: ['namespace', 'alertname']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 1h
+
+      # default receiver for everything
+      receiver: "slack-notifications"
+
+      # sub-route: silence the Watchdog to a null receiver
+      routes:
+        - matchers:
+            - alertname = "Watchdog"
+          receiver: "null"
+
+    receivers:
+      - name: "null"
+
+      - name: "slack-notifications"
+        slack_configs:
+          - api_url: "INSERT-SLACK-WEBHOOK-HERE"  # INSERT-SLACK-WEBHOOK-HERE
+            channel: "#sre-bootcamp-alerts"  # Slack channel configured to receive notifications
+            send_resolved: true
+            title: 'System Monitoring Alert: {{ .CommonLabels.alertname }}'
+            text: >-
+              {{ range .Alerts }}
+              *{{ .Annotations.summary }}* ({{ .Labels.severity }})
+              {{ .Annotations.description }}
+              {{ end }}
+
+
+
+
+  

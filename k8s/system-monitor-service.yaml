@@ -1,0 +1,27 @@
+    # Defines the Kubernetes API version being used for this object.
+    apiVersion: v1
+    # Specifies the kind of Kubernetes object to create; in this case, a Service.
+    kind: Service
+    # Metadata about the Service, such as its name.
+    metadata:
+      # The name of your Service. This should be unique within the namespace.
+      name: system-monitor-service
+      # Labels for the Service.
+      labels:
+        app: system-monitor
+    # Defines the desired state for the Service.
+    spec:
+      # Selector to find the Pods that this Service will route traffic to.
+      # It matches the labels defined in the Deployment's Pod template.
+      selector:
+        app: system-monitor
+      # Defines the ports that the Service exposes and how they map to the Pods.
+      ports:
+        - protocol: TCP # The network protocol to use.
+          name: metrics-port # <= THIS WAS MISSING ON PREVIOUS BACKUP
+          port: 5000    # The port that the Service itself will listen on.
+          targetPort: 5000 # The port on the container within the Pod that traffic will be forwarded to.
+                           # This must match the containerPort defined in your Deployment.
+      # The type of Service. NodePort makes the service accessible from outside the cluster.
+      type: NodePort # This will expose the service on a static port on each Node's IP address.
+                     # MiniKube will then give you a URL to access this NodePort.
